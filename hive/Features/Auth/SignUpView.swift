@@ -6,6 +6,7 @@ final class SignUpViewModel {
     var step = 0
     var isLoading = false
     var error: String?
+    var showCommunityInfo = false
 
     // Step 2
     var email = ""
@@ -22,7 +23,6 @@ final class SignUpViewModel {
 
     var canAdvance: Bool {
         switch step {
-        case 0: return true  // student confirm
         case 1: return email.isValidLehighEmail
         case 2: return !firstName.trimmed.isEmpty && !lastName.trimmed.isEmpty
         case 3: return password.isValidPassword && password == confirmPassword
@@ -38,15 +38,31 @@ struct SignUpView: View {
     @State private var vm = SignUpViewModel()
 
     var body: some View {
+        Group {
+            if vm.showCommunityInfo {
+                CommunityInfoView()
+            } else {
+                mainFlow
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var mainFlow: some View {
         VStack(spacing: 0) {
-            // Progress bar
-            ProgressStepBar(current: vm.step, total: vm.needsOTP ? 6 : 5)
-                .padding(.horizontal, HiveSpacing.lg)
-                .padding(.vertical, HiveSpacing.md)
+            // Progress bar (hidden on step 0 — yes/no handles its own nav)
+            if vm.step > 0 {
+                ProgressStepBar(current: vm.step - 1, total: vm.needsOTP ? 5 : 4)
+                    .padding(.horizontal, HiveSpacing.lg)
+                    .padding(.vertical, HiveSpacing.md)
+            }
 
             // Step content
             TabView(selection: $vm.step) {
-                StudentConfirmStep(vm: vm).tag(0)
+                StudentConfirmStep(
+                    onYes: { withAnimation { vm.step = 1 } },
+                    onNo:  { withAnimation { vm.showCommunityInfo = true } }
+                ).tag(0)
                 EmailStep(vm: vm).tag(1)
                 PersonalInfoStep(vm: vm).tag(2)
                 PasswordStep(vm: vm).tag(3)
@@ -60,11 +76,11 @@ struct SignUpView: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             .animation(.easeInOut(duration: 0.3), value: vm.step)
 
-            // Navigation buttons
-            if vm.step < (vm.needsOTP ? 5 : 4) {
+            // Navigation buttons (hidden on step 0 — yes/no handles its own nav)
+            if vm.step > 0 && vm.step < (vm.needsOTP ? 5 : 4) {
                 Divider()
                 HStack(spacing: HiveSpacing.sm) {
-                    if vm.step > 0 {
+                    if vm.step > 1 {
                         Button("Back") { withAnimation { vm.step -= 1 } }
                             .buttonStyle(HiveSecondaryButtonStyle())
                     }
@@ -149,24 +165,64 @@ struct SignUpView: View {
 // MARK: - Steps
 
 struct StudentConfirmStep: View {
-    let vm: SignUpViewModel
+    let onYes: () -> Void
+    let onNo: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HiveSpacing.lg) {
                 VStack(alignment: .leading, spacing: HiveSpacing.sm) {
-                    Text("🐝")
-                        .font(.system(size: 48))
-                    Text("Are you a Lehigh student?")
+                    Text("Are you an active student?")
                         .font(.hiveH2)
-                    Text("Hive is exclusively for Lehigh University students. You'll need a @lehigh.edu email to create an account.")
+                    Text("Hive is currently available to active university students. Community accounts are coming soon.")
                         .font(.hiveBody)
                         .foregroundStyle(Color.hiveTextMuted)
                 }
+
                 Spacer()
+
+                VStack(spacing: HiveSpacing.sm) {
+                    Button("Yes") { onYes() }
+                        .buttonStyle(HivePrimaryButtonStyle())
+
+                    Button("No") { onNo() }
+                        .buttonStyle(HiveSecondaryButtonStyle())
+                }
             }
             .padding(HiveSpacing.lg)
         }
+    }
+}
+
+struct CommunityInfoView: View {
+    @State private var notifyEmail = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: HiveSpacing.lg) {
+                VStack(alignment: .leading, spacing: HiveSpacing.sm) {
+                    Text("Coming Soon")
+                        .font(.hiveH2)
+                    Text("Community accounts are currently under development. Check back soon or enter your email to receive a notification when community accounts go live!")
+                        .font(.hiveBody)
+                        .foregroundStyle(Color.hiveTextMuted)
+                }
+
+                HiveTextField(
+                    placeholder: "Your email",
+                    text: $notifyEmail,
+                    keyboardType: .emailAddress,
+                    autocapitalization: .never
+                )
+
+                Button("Notify Me") { }
+                    .buttonStyle(HivePrimaryButtonStyle(isEnabled: !notifyEmail.isEmpty))
+                    .disabled(notifyEmail.isEmpty)
+            }
+            .padding(HiveSpacing.lg)
+        }
+        .navigationTitle("Community Accounts")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

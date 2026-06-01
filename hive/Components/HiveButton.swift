@@ -3,14 +3,16 @@ import SwiftUI
 // MARK: - Primary Button Style
 struct HivePrimaryButtonStyle: ButtonStyle {
     var isEnabled: Bool = true
+    var background: Color = .hiveAccent
+    var foreground: Color = .black
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.hiveBodySemibold)
-            .foregroundStyle(.black)
+            .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(isEnabled ? Color.hiveAccent : Color.hiveAccent.opacity(0.4))
+            .background(isEnabled ? background : background.opacity(0.4))
             .clipShape(RoundedRectangle(cornerRadius: HiveRadius.pill))
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .animation(.spring(duration: 0.15), value: configuration.isPressed)
@@ -19,16 +21,20 @@ struct HivePrimaryButtonStyle: ButtonStyle {
 
 // MARK: - Secondary Button Style
 struct HiveSecondaryButtonStyle: ButtonStyle {
+    var background: Color = .hiveSurface
+    var foreground: Color = .hiveTextPrimary
+    var border: Color = .hiveBorder
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.hiveBodySemibold)
-            .foregroundStyle(Color.hiveTextPrimary)
+            .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .background(Color.hiveSurface)
+            .background(background)
             .overlay(
                 RoundedRectangle(cornerRadius: HiveRadius.pill)
-                    .stroke(Color.hiveBorder, lineWidth: 1.5)
+                    .stroke(border, lineWidth: 1.5)
             )
             .clipShape(RoundedRectangle(cornerRadius: HiveRadius.pill))
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
